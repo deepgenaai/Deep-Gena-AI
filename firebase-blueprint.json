@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "PlatformConfig": {
+      "title": "PlatformConfig",
+      "description": "Public singleton containing Green or Red Day status and Profit Tracker.",
+      "type": "object",
+      "properties": {
+        "dayStatus": { "type": "string", "enum": ["green", "red"] },
+        "lastActionDate": { "type": "string", "maxLength": 20 },
+        "totalDonations": { "type": "number" },
+        "programTarget": { "type": "number" },
+        "supportersCount": { "type": "number" },
+        "programClosed": { "type": "boolean" },
+        "lastActionAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dayStatus", "lastActionDate", "totalDonations", "programTarget", "supportersCount", "programClosed", "lastActionAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account with approval flag, USDT gift balance, referral link, and Terms acceptance log.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 150 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "approved": { "type": "boolean" },
+        "tier": { "type": "string", "enum": ["None", "Basic", "Standard", "Premium"] },
+        "totalDonated": { "type": "number" },
+        "giftBalance": { "type": "number" },
+        "pendingDailyGift": { "type": "number" },
+        "referralCode": { "type": "string", "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referralEditedOnce": { "type": "boolean" },
+        "referredByCode": { "type": "string", "maxLength": 32 },
+        "referredByUid": { "type": "string", "maxLength": 128 },
+        "referralCount": { "type": "number" },
+        "referralEarnings": { "type": "number" },
+        "lastGiftClaimDate": { "type": "string", "maxLength": 20 },
+        "lastGreenDayCreditDate": { "type": "string", "maxLength": 20 },
+        "termsAcceptedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "displayName", "email", "role", "approved", "tier",
+        "totalDonated", "giftBalance", "pendingDailyGift",
+        "referralCode", "referralEditedOnce", "referralCount",
+        "referralEarnings", "createdAt", "updatedAt"
+      ]
+    },
+    "Donation": {
+      "title": "Donation",
+      "description": "Submitted USDT donation with payment screenshot and optional rejection reason.",
+      "type": "object",
+      "properties": {
+        "donorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "donorName": { "type": "string", "maxLength": 100 },
+        "donorEmail": { "type": "string", "maxLength": 150 },
+        "tier": { "type": "string", "enum": ["Basic", "Standard", "Premium"] },
+        "amount": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "paymentAddress": { "type": "string", "maxLength": 100 },
+        "screenshotDataUrl": { "type": "string", "maxLength": 350000 },
+        "screenshotName": { "type": "string", "maxLength": 120 },
+        "rejectionReason": { "type": "string", "maxLength": 260 },
+        "referralCodeUsed": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "donorUid", "donorName", "donorEmail", "tier", "amount",
+        "paymentStatus", "paymentAddress", "screenshotDataUrl",
+        "screenshotName", "createdAt"
+      ]
+    },
+    "Withdrawal": {
+      "title": "Withdrawal",
+      "description": "USDT withdrawal request with $10 minimum threshold and 3 to 5 day processing window.",
+      "type": "object",
+      "properties": {
+        "userUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "maxLength": 100 },
+        "userEmail": { "type": "string", "maxLength": 150 },
+        "usdtAddress": { "type": "string", "maxLength": 120 },
+        "network": { "type": "string", "enum": ["TRC20", "ERC20"] },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "paid", "rejected"] },
+        "adminNote": { "type": "string", "maxLength": 220 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userUid", "userName", "userEmail", "usdtAddress", "network", "amount", "status", "createdAt", "updatedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "User bell notification for gifts, donation reviews, referrals, Green Day credits, and withdrawals.",
+      "type": "object",
+      "properties": {
+        "userUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 80 },
+        "message": { "type": "string", "maxLength": 260 },
+        "kind": { "type": "string", "enum": ["gift", "donation", "referral", "green_day", "withdrawal"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userUid", "title", "message", "kind", "read", "createdAt"]
+    },
+    "Referral": {
+      "title": "Referral",
+      "description": "Referral attribution record crediting $10 after admin approval.",
+      "type": "object",
+      "properties": {
+        "referrerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referrerCode": { "type": "string", "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referredUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referredName": { "type": "string", "maxLength": 100 },
+        "donationId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "donationAmount": { "type": "number" },
+        "rewardAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "credited"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referrerUid", "referrerCode", "referredUid", "referredName", "donationId", "donationAmount", "rewardAmount", "status", "createdAt"]
+    },
+    "ReferralDirectoryEntry": {
+      "title": "ReferralDirectoryEntry",
+      "description": "Zero PII lookup mapping a referral code to its owner UID.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referralCode": { "type": "string", "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "referralCode", "createdAt"]
+    },
+    "DayEvent": {
+      "title": "DayEvent",
+      "description": "Admin activity log recording every approval, rejection, Green Day, Red Day, profit edit, milestone gift, and withdrawal payment.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["green", "red", "milestone_gift", "donation_approved", "donation_rejected", "profit_edit", "withdrawal_paid", "referral_credited"] },
+        "triggeredByEmail": { "type": "string", "maxLength": 150 },
+        "affectedUsersCount": { "type": "number" },
+        "totalCreditedAmount": { "type": "number" },
+        "dateKey": { "type": "string", "maxLength": 20 },
+        "note": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "triggeredByEmail", "affectedUsersCount", "totalCreditedAmount", "dateKey", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/platform/config": { "schema": { "$ref": "#/entities/PlatformConfig" }, "description": "Global day status and Profit Tracker." },
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Private user account profiles." },
+    "/donations/{donationId}": { "schema": { "$ref": "#/entities/Donation" }, "description": "USDT donations with screenshot proof." },
+    "/withdrawals/{withdrawalId}": { "schema": { "$ref": "#/entities/Withdrawal" }, "description": "USDT withdrawal requests ($10 minimum)." },
+    "/notifications/{notifId}": { "schema": { "$ref": "#/entities/Notification" }, "description": "Per user notification bell entries." },
+    "/referrals/{referralId}": { "schema": { "$ref": "#/entities/Referral" }, "description": "Referral attribution records." },
+    "/referralDirectory/{referralCode}": { "schema": { "$ref": "#/entities/ReferralDirectoryEntry" }, "description": "Zero PII referral code lookup." },
+    "/dayEvents/{eventId}": { "schema": { "$ref": "#/entities/DayEvent" }, "description": "Admin activity audit log." }
+  }
+}

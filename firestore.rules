@@ -1,0 +1,380 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Bootstrapped admin account with mandatory email_verified check
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'deepgenaai@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPlatformConfig(data) {
+      return data.keys().hasAll([
+          'dayStatus', 'lastActionDate', 'totalDonations',
+          'programTarget', 'supportersCount', 'programClosed', 'lastActionAt'
+        ])
+        && data.keys().hasOnly([
+          'dayStatus', 'lastActionDate', 'totalDonations',
+          'programTarget', 'supportersCount', 'programClosed', 'lastActionAt'
+        ])
+        && data.dayStatus in ['green', 'red']
+        && data.lastActionDate is string && data.lastActionDate.size() <= 20
+        && data.totalDonations is number && data.totalDonations >= 0
+        && data.programTarget is number && data.programTarget > 0
+        && data.supportersCount is number && data.supportersCount >= 0
+        && data.programClosed is bool
+        && data.lastActionAt is timestamp;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'role', 'approved', 'tier',
+          'totalDonated', 'giftBalance', 'pendingDailyGift',
+          'referralCode', 'referralEditedOnce', 'referralCount',
+          'referralEarnings', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'photoURL', 'role', 'approved', 'tier',
+          'totalDonated', 'giftBalance', 'pendingDailyGift',
+          'referralCode', 'referralEditedOnce', 'referredByCode', 'referredByUid',
+          'referralCount', 'referralEarnings',
+          'lastGiftClaimDate', 'lastGreenDayCreditDate', 'termsAcceptedAt',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.role in ['user', 'admin']
+        && data.approved is bool
+        && data.tier in ['None', 'Basic', 'Standard', 'Premium']
+        && data.totalDonated is number && data.totalDonated >= 0
+        && data.giftBalance is number && data.giftBalance >= 0
+        && data.pendingDailyGift is number && data.pendingDailyGift >= 0
+        && data.referralCode is string && data.referralCode.size() >= 3 && data.referralCode.size() <= 32
+        && data.referralCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.referralEditedOnce is bool
+        && (!('referredByCode' in data) || (data.referredByCode is string && data.referredByCode.size() <= 32))
+        && (!('referredByUid' in data) || (data.referredByUid is string && data.referredByUid.size() <= 128))
+        && data.referralCount is number && data.referralCount >= 0
+        && data.referralEarnings is number && data.referralEarnings >= 0
+        && (!('lastGiftClaimDate' in data) || (data.lastGiftClaimDate is string && data.lastGiftClaimDate.size() <= 20))
+        && (!('lastGreenDayCreditDate' in data) || (data.lastGreenDayCreditDate is string && data.lastGreenDayCreditDate.size() <= 20))
+        && (!('termsAcceptedAt' in data) || data.termsAcceptedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDonation(data) {
+      return data.keys().hasAll([
+          'donorUid', 'donorName', 'donorEmail', 'tier', 'amount',
+          'paymentStatus', 'paymentAddress', 'screenshotDataUrl',
+          'screenshotName', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'donorUid', 'donorName', 'donorEmail', 'tier', 'amount',
+          'paymentStatus', 'paymentAddress', 'screenshotDataUrl',
+          'screenshotName', 'rejectionReason', 'referralCodeUsed', 'createdAt'
+        ])
+        && isValidId(data.donorUid)
+        && data.donorName is string && data.donorName.size() >= 1 && data.donorName.size() <= 100
+        && data.donorEmail is string && data.donorEmail.size() >= 3 && data.donorEmail.size() <= 150
+        && data.tier in ['Basic', 'Standard', 'Premium']
+        && (
+          (data.tier == 'Basic' && data.amount == 50) ||
+          (data.tier == 'Standard' && data.amount == 100) ||
+          (data.tier == 'Premium' && data.amount == 500)
+        )
+        && data.paymentStatus in ['pending', 'approved', 'rejected']
+        && data.paymentAddress is string && data.paymentAddress.size() >= 10 && data.paymentAddress.size() <= 100
+        && data.screenshotDataUrl is string && data.screenshotDataUrl.size() >= 20 && data.screenshotDataUrl.size() <= 350000
+        && data.screenshotName is string && data.screenshotName.size() >= 1 && data.screenshotName.size() <= 120
+        && (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 260))
+        && (!('referralCodeUsed' in data) || (data.referralCodeUsed is string && data.referralCodeUsed.size() <= 32))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWithdrawal(data) {
+      return data.keys().hasAll([
+          'userUid', 'userName', 'userEmail', 'usdtAddress',
+          'network', 'amount', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userUid', 'userName', 'userEmail', 'usdtAddress',
+          'network', 'amount', 'status', 'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userUid)
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100
+        && data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 150
+        && data.usdtAddress is string && data.usdtAddress.size() >= 16 && data.usdtAddress.size() <= 120
+        && data.network in ['TRC20', 'ERC20']
+        && data.amount is number && data.amount >= 10 && data.amount <= 1000000
+        && data.status in ['pending', 'paid', 'rejected']
+        && (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 220))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['userUid', 'title', 'message', 'kind', 'read', 'createdAt'])
+        && data.keys().hasOnly(['userUid', 'title', 'message', 'kind', 'read', 'createdAt'])
+        && isValidId(data.userUid)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 260
+        && data.kind in ['gift', 'donation', 'referral', 'green_day', 'withdrawal']
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReferral(data) {
+      return data.keys().hasAll([
+          'referrerUid', 'referrerCode', 'referredUid', 'referredName',
+          'donationId', 'donationAmount', 'rewardAmount', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'referrerUid', 'referrerCode', 'referredUid', 'referredName',
+          'donationId', 'donationAmount', 'rewardAmount', 'status', 'createdAt'
+        ])
+        && isValidId(data.referrerUid)
+        && data.referrerCode is string && data.referrerCode.size() >= 3 && data.referrerCode.size() <= 32
+        && data.referrerCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidId(data.referredUid)
+        && data.referredName is string && data.referredName.size() >= 1 && data.referredName.size() <= 100
+        && isValidId(data.donationId)
+        && data.donationAmount in [50, 100, 500]
+        && data.rewardAmount == 10
+        && data.status in ['pending', 'credited']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReferralDir(data) {
+      return data.keys().hasAll(['ownerUid', 'referralCode', 'createdAt'])
+        && data.keys().hasOnly(['ownerUid', 'referralCode', 'createdAt'])
+        && isValidId(data.ownerUid)
+        && data.referralCode is string && data.referralCode.size() >= 3 && data.referralCode.size() <= 32
+        && data.referralCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDayEvent(data) {
+      return data.keys().hasAll([
+          'type', 'triggeredByEmail', 'affectedUsersCount',
+          'totalCreditedAmount', 'dateKey', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'type', 'triggeredByEmail', 'affectedUsersCount',
+          'totalCreditedAmount', 'dateKey', 'note', 'createdAt'
+        ])
+        && data.type in ['green', 'red', 'milestone_gift', 'donation_approved', 'donation_rejected', 'profit_edit', 'withdrawal_paid', 'referral_credited']
+        && data.triggeredByEmail is string && data.triggeredByEmail.size() <= 150
+        && data.affectedUsersCount is number && data.affectedUsersCount >= 0
+        && data.totalCreditedAmount is number && data.totalCreditedAmount >= 0
+        && data.dateKey is string && data.dateKey.size() <= 20
+        && (!('note' in data) || (data.note is string && data.note.size() <= 200))
+        && data.createdAt is timestamp;
+    }
+
+    match /platform/config {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin() && isValidPlatformConfig(incoming()) && incoming().lastActionAt == request.time;
+      allow delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn()
+        && isVerifiedEmail()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUser(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && (incoming().role == 'user' || (incoming().role == 'admin' && isAdmin()))
+        && incoming().approved == false
+        && incoming().totalDonated == 0
+        && incoming().giftBalance == 0
+        && incoming().pendingDailyGift == 0
+        && incoming().referralEditedOnce == false
+        && incoming().referralCount == 0
+        && incoming().referralEarnings == 0
+        && incoming().tier == 'None'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(userId) && isVerifiedEmail()
+            && incoming().uid == existing().uid
+            && incoming().createdAt == existing().createdAt
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'termsAcceptedAt', 'updatedAt'])
+              || (
+                existing().pendingDailyGift > 0
+                && incoming().pendingDailyGift == 0
+                && incoming().giftBalance == existing().giftBalance + existing().pendingDailyGift
+                && (!('lastGiftClaimDate' in existing()) || incoming().lastGiftClaimDate != existing().lastGiftClaimDate)
+                && incoming().diff(existing()).affectedKeys().hasOnly(['giftBalance', 'pendingDailyGift', 'lastGiftClaimDate', 'updatedAt'])
+              )
+              || (
+                existing().referralEditedOnce == false
+                && incoming().referralEditedOnce == true
+                && incoming().referralCode != existing().referralCode
+                && incoming().diff(existing()).affectedKeys().hasOnly(['referralCode', 'referralEditedOnce', 'updatedAt'])
+              )
+              || (
+                // Reserve giftBalance when user submits a valid USDT withdrawal request (>= $10)
+                incoming().giftBalance < existing().giftBalance
+                && incoming().giftBalance >= 0
+                && (existing().giftBalance - incoming().giftBalance) >= 10
+                && incoming().diff(existing()).affectedKeys().hasOnly(['giftBalance', 'updatedAt'])
+              )
+            )
+          )
+        );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    match /donations/{donationId} {
+      allow get: if isValidId(donationId) && (isAdmin() || (isSignedIn() && existing().donorUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().donorUid == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && isVerifiedEmail()
+        && isValidId(donationId)
+        && isValidDonation(incoming())
+        && incoming().donorUid == request.auth.uid
+        && incoming().donorEmail == request.auth.token.email
+        && incoming().paymentStatus == 'pending'
+        && incoming().createdAt == request.time;
+
+      allow update: if isAdmin() && isValidId(donationId) && isValidDonation(incoming());
+      allow delete: if isAdmin();
+    }
+
+    match /withdrawals/{withdrawalId} {
+      allow get: if isValidId(withdrawalId) && (isAdmin() || (isSignedIn() && existing().userUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().userUid == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && isVerifiedEmail()
+        && isValidId(withdrawalId)
+        && isValidWithdrawal(incoming())
+        && incoming().userUid == request.auth.uid
+        && incoming().userEmail == request.auth.token.email
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(withdrawalId)
+        && isValidWithdrawal(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isAdmin();
+    }
+
+    match /notifications/{notifId} {
+      allow get: if isValidId(notifId) && (isAdmin() || (isSignedIn() && existing().userUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().userUid == request.auth.uid);
+
+      allow create: if isAdmin() && isValidId(notifId) && isValidNotification(incoming()) && incoming().createdAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(notifId)
+        && isValidNotification(incoming())
+        && (
+          isAdmin()
+          || (existing().userUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['read']))
+        );
+
+      allow delete: if isValidId(notifId) && (isAdmin() || (isSignedIn() && existing().userUid == request.auth.uid));
+    }
+
+    match /referrals/{referralId} {
+      allow get: if isValidId(referralId) && (isAdmin() || (isSignedIn() && (existing().referrerUid == request.auth.uid || existing().referredUid == request.auth.uid)));
+      allow list: if isAdmin() || (isSignedIn() && (existing().referrerUid == request.auth.uid || existing().referredUid == request.auth.uid));
+
+      allow create: if isSignedIn()
+        && isVerifiedEmail()
+        && isValidId(referralId)
+        && isValidReferral(incoming())
+        && incoming().referredUid == request.auth.uid
+        && incoming().referrerUid != request.auth.uid
+        && incoming().rewardAmount == 10
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/referralDirectory/$(incoming().referrerCode))
+        && get(/databases/$(database)/documents/referralDirectory/$(incoming().referrerCode)).data.ownerUid == incoming().referrerUid;
+
+      allow update: if isAdmin()
+        && isValidId(referralId)
+        && isValidReferral(incoming())
+        && existing().status == 'pending'
+        && incoming().status == 'credited'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+
+      allow delete: if isAdmin();
+    }
+
+    match /referralDirectory/{referralCode} {
+      allow get: if isValidId(referralCode);
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isVerifiedEmail()
+        && isValidId(referralCode)
+        && isValidReferralDir(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().referralCode == referralCode
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(referralCode) && (isAdmin() || (isSignedIn() && existing().ownerUid == request.auth.uid));
+    }
+
+    match /dayEvents/{eventId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(eventId) && isValidDayEvent(incoming()) && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

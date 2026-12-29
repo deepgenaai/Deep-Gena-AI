@@ -1,0 +1,202 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: #f9f8ff;
+    color: #17153a;
+    overflow-x: hidden;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+.bubbly-bg {
+  background:
+    radial-gradient(circle at 10% 15%, rgba(168, 85, 247, 0.16), transparent 38%),
+    radial-gradient(circle at 88% 12%, rgba(59, 130, 246, 0.18), transparent 40%),
+    radial-gradient(circle at 80% 82%, rgba(147, 51, 234, 0.14), transparent 42%),
+    radial-gradient(circle at 18% 85%, rgba(96, 165, 250, 0.16), transparent 38%),
+    linear-gradient(160deg, #ffffff 0%, #f8f6ff 46%, #f0f6ff 100%);
+}
+
+.bubbly-grid {
+  background-image:
+    linear-gradient(to right, rgba(124, 58, 237, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 130, 246, 0.045) 1px, transparent 1px);
+  background-size: 52px 52px;
+}
+
+.glass-bubble {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1.5px solid rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 20px 54px rgba(109, 40, 217, 0.09),
+    0 4px 16px rgba(59, 130, 246, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.bubbly-shell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.48), rgba(59, 130, 246, 0.48), rgba(255, 255, 255, 0.92));
+  box-shadow:
+    0 10px 26px rgba(124, 58, 237, 0.16),
+    0 2px 8px rgba(59, 130, 246, 0.12);
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease;
+}
+
+.bubbly-shell:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow:
+    0 14px 34px rgba(124, 58, 237, 0.26),
+    0 4px 12px rgba(59, 130, 246, 0.22);
+}
+
+.bubbly-shell:active {
+  transform: translateY(0px) scale(0.96);
+}
+
+.bubbly-shell-subtle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, rgba(196, 181, 253, 0.72), rgba(147, 197, 253, 0.72), rgba(255, 255, 255, 0.95));
+  box-shadow: 0 8px 20px rgba(99, 102, 241, 0.12);
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease;
+}
+
+.bubbly-shell-subtle:hover {
+  transform: translateY(-2px) scale(1.025);
+  box-shadow: 0 12px 26px rgba(99, 102, 241, 0.2);
+}
+
+.bubbly-shell-subtle:active {
+  transform: translateY(0px) scale(0.97);
+}
+
+@keyframes orb-pulse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translate3d(18px, -14px, 0) scale(1.08);
+    opacity: 0.9;
+  }
+}
+
+@keyframes mascot-float {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(2deg);
+  }
+}
+
+@keyframes mascot-bob {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-5px) scale(1.03);
+  }
+}
+
+@keyframes mascot-blink {
+  0%, 44%, 48%, 92%, 96%, 100% {
+    transform: scaleY(1);
+  }
+  46%, 94% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes mascot-wave {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-18deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+  75% {
+    transform: rotate(-12deg);
+  }
+}
+
+@keyframes mascot-type-left {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(3.5px); }
+}
+
+@keyframes mascot-type-right {
+  0%, 100% { transform: translateY(3.5px); }
+  50% { transform: translateY(0px); }
+}
+
+.animate-orb-pulse {
+  animation: orb-pulse 11s ease-in-out infinite;
+}
+
+.animate-mascot-float {
+  animation: mascot-float 5.2s ease-in-out infinite;
+}
+
+.animate-mascot-float-slow {
+  animation: mascot-float 6.8s ease-in-out infinite;
+}
+
+.animate-mascot-bob {
+  animation: mascot-bob 3.2s ease-in-out infinite;
+}
+
+.animate-mascot-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascot-blink 4.5s ease-in-out infinite;
+}
+
+.animate-mascot-wave {
+  transform-box: fill-box;
+  transform-origin: 80% 80%;
+  animation: mascot-wave 2.2s ease-in-out infinite;
+}
+
+.animate-mascot-type-left {
+  animation: mascot-type-left 0.52s ease-in-out infinite;
+}
+
+.animate-mascot-type-right {
+  animation: mascot-type-right 0.52s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-orb-pulse,
+  .animate-mascot-float,
+  .animate-mascot-float-slow,
+  .animate-mascot-bob,
+  .animate-mascot-blink,
+  .animate-mascot-wave,
+  .animate-mascot-type-left,
+  .animate-mascot-type-right {
+    animation: none;
+  }
+}
